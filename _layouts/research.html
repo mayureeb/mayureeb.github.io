@@ -14,7 +14,7 @@ layout: default
     </header>
     <p class="project-contribution">{{ project.contribution }}</p>
     <figure class="project-figure"><a class="figure-expand" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener" aria-label="Open full-size research figure"><img src="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" alt="{{ project.figure_alt }}"></a><figcaption><span>{{ project.figure_kind }}.</span> {{ project.figure_caption }} <a class="figure-fullsize" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener">View full-size ↗</a></figcaption></figure>
-    <nav class="project-nav" aria-label="On this page"><a href="#problem">Problem</a><a href="#methods">Methods</a><a href="#results">Results</a><a href="#scope">Scope</a></nav>
+    <nav class="project-nav" aria-label="On this page"><a href="#problem">Problem</a><a href="#methods">Methods</a><a href="#results">Results</a><a href="#scope">Scope</a>{% if page.project == 'physical-probes' %}<a href="#contact">Contact</a>{% endif %}</nav>
     <section id="problem"><h2>Problem and formulation</h2>{% for paragraph in project.overview %}<p>{{ paragraph }}</p>{% endfor %}
       {% if project.equation %}<div class="research-equation"><p>{{ project.equation.expression | escape }}</p><p>{{ project.equation.description }}</p></div>{% endif %}
     </section>
@@ -27,6 +27,61 @@ layout: default
       {% for paragraph in project.findings %}<p>{{ paragraph }}</p>{% endfor %}
     </section>
     <section id="scope"><h2>Scope and interpretation</h2><p>{{ project.scope }}</p></section>
+    {% if page.project == 'physical-probes' %}<section id="contact" class="probe-contact" aria-labelledby="contact-heading">
+  <h2 id="contact-heading">Contact me</h2>
+  <p>Questions about the experiments, requests for the paper and ideas for collaboration are welcome.</p>
+  <form id="probe-message" hidden>
+    <div class="probe-fields">
+      <label>Name<input name="sender" autocomplete="name" maxlength="80" required pattern=".*\S.*"></label>
+      <label>Reply email<input name="reply" type="email" autocomplete="email" maxlength="150" required></label>
+    </div>
+    <label>Message<textarea name="message" rows="5" maxlength="1500" placeholder="What would you like to discuss?" required></textarea></label>
+    <p id="draft-hint">Review and send the draft in your email app. For webmail, copy the message and use the address below.</p>
+    <div class="probe-actions">
+      <button type="submit" aria-describedby="draft-hint">Open email draft</button>
+      <button type="button" id="copy-probe">Copy message</button>
+    </div>
+    <div role="status" aria-live="polite"></div>
+  </form>
+  <p>Mayuree Binjolkar · <a id="probe-address" href="mailto:{{ site.data.profile.email | escape }}">{{ site.data.profile.email | escape }}</a></p>
+</section>
+<script>
+(() => {
+  const form = document.getElementById('probe-message');
+  const recipient = document.getElementById('probe-address').textContent.trim();
+  const status = form.querySelector('[role="status"]');
+  const {sender, reply, message} = form.elements;
+  const body = () => [message.value.trim(), '', sender.value.trim(), reply.value.trim()].join('\r\n');
+  message.addEventListener('input', () => message.setCustomValidity(''));
+  form.addEventListener('input', () => status.textContent = '');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!message.value.trim()) {
+      message.setCustomValidity('Please enter a message.');
+      message.reportValidity();
+      return;
+    }
+    const subject = 'Physical probes | PhysWorldAI 2026';
+    location.href = 'mailto:' + recipient + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body());
+    status.textContent = 'If no draft opens, copy the message and email it to ' + recipient + '.';
+  });
+  document.getElementById('copy-probe').addEventListener('click', async () => {
+    if (!message.value.trim()) {
+      message.focus();
+      status.textContent = 'Enter a message to copy.';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(body().trim());
+      status.textContent = 'Message copied. Paste it into an email to ' + recipient + '.';
+    } catch {
+      message.select();
+      status.textContent = 'Use your device’s Copy command on the selected message.';
+    }
+  });
+  form.hidden = false;
+})();
+</script>{% endif %}
     <div class="research-page__end"><a class="back-link" href="{{ '/#research' | relative_url }}">← All research projects</a><a class="back-link" href="{{ '/publications/' | relative_url }}">Publications and manuscripts →</a></div>
   </div>
 </article>
