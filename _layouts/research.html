@@ -13,8 +13,8 @@ layout: default
       {% if project.openreview_url %}<p class="research-links"><a class="project-read" href="{{ project.openreview_url }}">Paper on OpenReview ↗</a></p>{% endif %}
     </header>
     <p class="project-contribution">{{ project.contribution }}</p>
-    <figure class="project-figure"><a class="figure-expand" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener" aria-label="Open full-size research figure"><img src="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" alt="{{ project.figure_alt }}"></a><figcaption><span>{{ project.figure_kind }}.</span> {{ project.figure_caption }} <a class="figure-fullsize" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener">View full-size ↗</a></figcaption></figure>
-    <nav class="project-nav" aria-label="On this page"><a href="#problem">Problem</a><a href="#methods">Methods</a><a href="#results">Results</a><a href="#scope">Scope</a>{% if page.project == 'physical-probes' %}<a href="#contact">Contact</a>{% endif %}</nav>
+    <figure class="project-figure"><a class="figure-expand" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener" aria-label="Open full-size research figure"><img src="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" alt="{{ project.figure_alt }}"></a><figcaption><span>{{ project.figure_kind }}.</span> {% if page.project == 'physical-probes' %}{{ project.figure_caption | replace: 'Figure 2a–c.', 'Figure 1a–c.' }}{% else %}{{ project.figure_caption }}{% endif %} <a class="figure-fullsize" href="{{ '/assets/figures/' | append: project.figure_file | relative_url }}?v={{ site.time | date: '%s' }}" target="_blank" rel="noopener">View full-size ↗</a></figcaption></figure>
+    <nav class="project-nav" aria-label="On this page"><a href="#problem">Problem</a><a href="#methods">Methods</a><a href="#results">Results</a><a href="#scope">Scope</a>{% if page.project == 'physical-probes' %}<a href="#appendix">Appendix</a><a href="#contact">Contact</a>{% endif %}</nav>
     <section id="problem"><h2>Problem and formulation</h2>{% for paragraph in project.overview %}<p>{{ paragraph }}</p>{% endfor %}
       {% if project.equation %}<div class="research-equation"><p>{{ project.equation.expression | escape }}</p><p>{{ project.equation.description }}</p></div>{% endif %}
     </section>
@@ -27,7 +27,44 @@ layout: default
       {% for paragraph in project.findings %}<p>{{ paragraph }}</p>{% endfor %}
     </section>
     <section id="scope"><h2>Scope and interpretation</h2><p>{{ project.scope }}</p></section>
-    {% if page.project == 'physical-probes' %}<section id="contact" class="probe-contact" aria-labelledby="contact-heading">
+    {% if page.project == 'physical-probes' %}<section id="appendix" aria-labelledby="appendix-title">
+      <h2 id="appendix-title">Appendix · What changes the outcome?</h2>
+      <p>The best probe depended on how the release speed was chosen. On the same 2,048 new worlds, the negative-first sweep led with direct decoding. The positive-first sweep led when the planner used estimated parameters.</p>
+      <div class="results-table-wrap"><table class="results-table">
+        <caption style="text-align:left;padding-bottom:10px">Task completion by probe and decision method (Appendix F)</caption>
+        <thead><tr><th scope="col">Probe</th><th scope="col">Direct decoder</th><th scope="col">Estimated-state planner</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Task-selected piecewise motion</th><td>19.92%</td><td>25.59%</td></tr>
+          <tr><th scope="row">D-optimal multisine</th><td>16.21%</td><td>24.56%</td></tr>
+          <tr><th scope="row">Positive-first sweep</th><td>22.90%</td><td><strong>31.84%</strong></td></tr>
+          <tr><th scope="row">Negative-first sweep</th><td><strong>23.00%</strong></td><td>30.71%</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Did the extra travel change the ranking?</strong> Each fixed sweep exceeded the travel limit in six worlds. Neither exceeded the work limit. Excluding the affected worlds and checking whether the chosen speeds fell within the successful intervals left the ranking unchanged.</p>
+      <div class="probe-checks">
+        <details style="border-top:1px solid var(--line);padding:14px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">How precise did the release speed need to be?</summary>
+          <p>In a separate 256-world test, the median width of the successful speed range was 0.103 m/s. The 10th and 90th percentiles were 0.039 and 0.213 m/s. The same speed error could therefore miss the target in one world and succeed in another.</p>
+          <p>In the training-size experiment, increasing the positive-first training set from 2,048 to 4,096 worlds reduced mean absolute speed error from 0.1462 to 0.1457 m/s. Yet the fraction of predictions inside the successful range fell from 27.73% to 22.66%. This test checked interval membership on 512 worlds without replaying each release. <small>Appendices D–E, Figure 4 and Table 6.</small></p>
+        </details>
+        <details style="border-top:1px solid var(--line);padding:14px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Which sensor readings did the decoder use?</summary>
+          <p>In the 256-world test, the negative-first decoder completed 24.61% of trials with the original sensor trace. Substituting a different history reduced completion to 11.72%. Masking force reduced it to 3.91%, and masking velocity reduced it to 0%. These controls measure how the fitted decoder used its inputs.</p>
+          <p>Holding the decoder family fixed also changed which probe led. Ridge regression performed best with the positive-first sweep, random features with the negative-first sweep and the GRU ensemble with the half/full motion. None of the five decoder families performed best with the D-optimal multisine. <small>Appendix D, Tables 4–5.</small></p>
+        </details>
+        <details style="border-top:1px solid var(--line);padding:14px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Which physical properties mattered most?</summary>
+          <p>The simulated box moved horizontally with its base 5 mm above the plane. The simulator sampled a friction coefficient for every world, but the box never touched the plane. Contact friction therefore had no effect. Damping and delayed resistance still slowed the box.</p>
+          <p>In a post hoc analysis of 512 worlds, a one-standard-deviation change in resistance strength shifted the successful speed interval by 0.300 m/s on average. The corresponding shifts were 0.241 m/s for mass and 0.031 m/s for damping. Mass was already estimated accurately, while resistance strength remained harder to infer. These local sensitivities help explain why an average error across all eight parameters can obscure errors that matter for control. <small>Appendix F, Table 8 and Appendix I.4.</small></p>
+        </details>
+        <details style="border-top:1px solid var(--line);padding:14px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">Did the vehicle results depend on the prediction target?</summary>
+          <p>On the held-out slag-heap course, the GRU reduced one-second prediction error relative to instantaneous ExtraTrees by 16.52% for lateral velocity, 4.91% for longitudinal velocity and 1.09% for yaw rate. The aggregate reduction was 1.99%, below the 10% target.</p>
+          <p>The aggregate score combines errors after scaling each channel by its training-set standard deviation. The bootstrap resampled entire runs to keep overlapping time windows together. <small>Appendix C, Table 3 and Figure 3.</small></p>
+        </details>
+        <details style="border-top:1px solid var(--line);padding:14px 0"><summary style="cursor:pointer;color:var(--link);font-weight:600">How was physical completion verified?</summary>
+          <p>After the motor switched off, the simulator tracked the object until it stopped or reached the rollout limit. A trial succeeded if its final travel distance was within 6 cm of the goal. Fourteen bisection steps per boundary estimated the range of successful speeds, starting from 0 to 3 m/s.</p>
+          <p>An early evaluator incorrectly required two additional diagnostic flags and reported zero completion for all practical models. The original results and logs were archived. The corrected evaluator used the registered landing-error criterion, with the same data, fitted models and frozen predictions. <small>Appendices G and I.4.</small></p>
+        </details>
+      </div>
+    </section>
+    <section id="contact" class="probe-contact" aria-labelledby="contact-heading">
   <h2 id="contact-heading">Contact me</h2>
   <p>Questions about the experiments, requests for the paper and ideas for collaboration are welcome.</p>
   <form id="probe-message" hidden>
