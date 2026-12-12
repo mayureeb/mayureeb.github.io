@@ -108,71 +108,114 @@
   question: Which physical observations help an agent choose what to do next?
   interpretation: "Comparing estimated-state and true-state execution helps locate a bottleneck: a planner
     can succeed with the right state while the full sensing-to-action system still fails."
-  contribution: I developed an evaluation protocol that separates physical task feasibility, evidence
-    available in a sensor trace, state-estimation error, and downstream planning error, then tests
-    whether a learned probing policy is warranted by the remaining gap.
+  contribution: >-
+    A robot has one chance to release an object so that it stops within 6 cm of a target.
+    Before release, a brief motion called a probe lets the robot measure force and velocity.
+    Which motion helps it choose the right speed? In simulation, the strongest fixed sweep
+    outperformed both probe selection methods. The largest change came from giving the planner
+    the true physical state, which raised completion from about 30% to 100%.
   overview:
-    - The controlled task randomizes mass, Coulomb friction, damping, actuator gain, and delayed
-      resistance. A fixture executes a diagnostic speed profile while force and velocity are observed,
-      then launches a body toward a goal using a selected release-speed command. Completion requires
-      stopping within 0.06 m of the target. Successful release-action intervals are computed with
-      numerical search.
-    - Worlds are decision-conflicting when their successful-action sets do not overlap for the same goal.
-      Under the matched observation model, overlap between their noisy sensor-trace distributions yields
-      a two-point lower bound on decision error. A finite calibration/reference pool makes the
-      certificate computable and replayable, while preserving the distinction between information
-      availability and practical decoder performance.
-  method_sections:
-    - heading: Matched evidence and strong fixed controls
-      text: Probe comparisons match duration, peak target speed, observed channels, sampling schedule, and
-        physical work/path caps. Passive, signed fixed sweeps, randomized excitation, and D-optimal
-        multisine controls are evaluated with Ridge, ExtraTrees, random-feature regression,
-        nearest-neighbor decoding, and GRU models. Validation choices and test actions are frozen before
-        test outcomes are opened.
-    - heading: Interventions that localize the failure
-      text: Fresh studies feed the same estimated physical state to a learned action map and a numerical
-        planner, then give that planner the true state as an evaluator-only control. Additional
-        interventions test eightfold more training data, a decision-aware objective, observation budgets
-        up to 401 samples, and direct maximum-likelihood fitting through the known simulator. A locked
-        library search compares task-selected and parameter-information-selected probes across 35
-        feasible waveforms.
-    - heading: Transfer to real vehicle histories
-      text: A held-out-terrain TartanDrive 2.0 study predicts future body-frame velocity from
-        action-conditioned sensor histories. Linear ARX, instantaneous nonlinear baselines, temporal
-        models, and wrong-history controls assess what the history adds under terrain shift.
-  protocol:
-    - label: Simulation stack
-      value: MuJoCo / MJX and JAX
-    - label: Localization studies
-      value: Independently seeded 2,048-world panels
-    - label: Feasible waveform library
-      value: 35 probes
-    - label: Real-data test
-      value: Held-out TartanDrive 2.0 terrain
+    - >-
+      Imagine two objects that respond almost identically to a gentle push. After release,
+      one slides farther than the other. A speed that brings the first object to the target
+      could send the second past it. The sensor readings matter most when the two objects
+      require different decisions.
+    - >-
+      Each simulated world has a different combination of mass, Coulomb friction, damping,
+      actuator gain and delayed resistance. A fixture moves the object along a prescribed
+      speed profile, records the response and releases it toward a goal. A numerical search
+      finds the range of release speeds that would succeed in each world.
+    - >-
+      Two worlds conflict if their successful speed ranges have no overlap for the same goal.
+      When noisy force and velocity traces overlap as well, even an optimal decision rule
+      can confuse the two worlds. A two-point bound quantifies the minimum decision error
+      for such pairs under the assumed sensor noise model.
   equation:
     expression: "S(θ, g) = {u : L(θ, g, u) ≤ ε}"
-    description: S is the set of actions that complete goal g in physical world θ. Decision conflict means
-      that two same-goal worlds have disjoint successful-action sets.
+    description: >-
+      For physical parameters θ and target g, S contains every release speed u whose stopping
+      error L is at most ε = 0.06 m. If two sets are disjoint, no single speed works in both worlds.
+  protocol:
+    - label: Simulation
+      value: MuJoCo / MJX and JAX
+    - label: Probe selection
+      value: 35 feasible probes across 512 design worlds
+    - label: Evaluation
+      value: 2,048 new worlds per independently seeded test panel
+    - label: Vehicle data
+      value: TartanDrive 2.0 on held-out terrain
+  method_sections:
+    - heading: What makes a probe useful?
+      text: >-
+        Of 36 candidate motions, 35 met the work and travel limits in the design worlds.
+        One selection rule favored the probe with the highest task completion. The other,
+        D-optimal design, favored the probe that provided the most information about the
+        physical parameters. Two fixed sweeps started in opposite directions. The comparison
+        used the same duration, peak commanded speed, sensor channels and sampling schedule.
+        Probe choices and test actions were fixed before scoring.
+    - heading: How do sensor readings become a release speed?
+      text: >-
+        The decoder predicts a speed directly from the sensor trace and target. The planner
+        first receives estimates of eight physical parameters, then computes a speed using
+        the dynamics model. Other comparisons included passive sensing and randomized
+        excitation, with ridge regression, ExtraTrees, random features, nearest neighbors
+        and gated recurrent units (GRUs) as decoders.
+    - heading: Where does the decision fail?
+      text: >-
+        A separate experiment gave a learned decision rule and a numerical planner the same
+        estimated state. The planner then repeated the task with the simulator’s true state,
+        available only for evaluation. This isolates the effect of replacing the state estimate
+        while holding the planning algorithm fixed. Further tests varied training set size,
+        the learning objective, observation count and the method used to fit the parameters.
+    - heading: Does sensor history help on unfamiliar terrain?
+      text: >-
+        The TartanDrive 2.0 experiment used recorded vehicle actions and sensor readings to
+        predict velocity and yaw rate one second ahead. A GRU had access to recent history.
+        Comparisons included a linear autoregressive model with external inputs (ARX),
+        an ExtraTrees model using only the current observation and a control with the
+        wrong history. Evaluation used terrain held out during training.
+  result_table:
+    headers: ["Comparison", "Completion gain", "95% interval"]
+    rows:
+      - ["Task-selected vs. D-optimal probe, decoder", "3.71 points", "1.90 to 5.57"]
+      - ["Task-selected vs. D-optimal probe, planner", "1.03 points", "−1.46 to 3.47"]
+      - ["Direct likelihood fit vs. original estimator, separate test", "1.27 points", "−0.44 to 2.98"]
   findings:
-    - Numerical planning from estimated state remains near 30% completion, while the same planner with
-      true state completes every world. The tested increases in data, observation density, objective
-      alignment, and direct simulator fitting do not close this gap. The direct fit improves completion
-      by 1.27 percentage points, with a 95% interval of −0.44 to 2.98.
-    - Task-based waveform selection improves fresh-world completion by 3.71 percentage points over the
-      D-optimal multisine (95% interval 1.90–5.57), below the registered five-point requirement, and
-      remains 3.08 points behind the best fixed sweep. The finite-pool certificate distinguishes passive
-      from active sensing but does not meet its registered association with decoder error.
-    - On held-out real terrain, temporal history improves prediction by 23.53% over linear ARX and by
-      1.99% over instantaneous ExtraTrees. A useful history, an informative probe, and a successful
-      downstream estimator therefore need to be measured separately.
-  scope: The certificate is a finite-reference-pool bound under a matched observation/noise model, not a
-    global identifiability guarantee. The empirical residual does not prove that every estimator must
-    fail or that all remaining information is usable. TartanDrive histories are observational and do not
-    establish the counterfactual value of a new active probe.
+    - >-
+      <strong>Probe selection.</strong> The decoder’s gain fell short of the prespecified
+      five-percentage-point target. The planner’s interval included zero. The negative-first
+      sweep led the decoder at 23.0% completion, 3.08 percentage points ahead of the
+      task-selected probe. The positive-first sweep led the planner at 31.84%. Each fixed
+      sweep exceeded the travel limit in 6 of the 2,048 test worlds.
+    - >-
+      <strong>State estimation.</strong> Across three tests of the negative-first sweep,
+      the planner completed 29.05% to 31.49% of trials with estimated state and 100% with
+      true state. Increasing the observation count from 9 to 401 raised completion from
+      31.49% to 31.98%. Eight times as much training data, a decision-aware objective
+      and direct maximum-likelihood fitting also left most of the gap unresolved.
+    - >-
+      <strong>Sensor ambiguity.</strong> Without motion, all 256 reference worlds scored at
+      least 10% on the ambiguity measure. With motion, at most one did. The correlation
+      between ambiguity and decoder failure was only 0.092, below the prespecified 0.40
+      threshold. The measure distinguished passive from active sensing but poorly predicted
+      which decisions the decoder would get wrong.
+    - >-
+      <strong>Vehicle prediction.</strong> On held-out terrain, the GRU reduced aggregate
+      normalized prediction error by 23.53% relative to linear ARX and by 1.99% relative to
+      instantaneous ExtraTrees. Only the first comparison met its target. Using the correct
+      history reduced error by 17.67% relative to the wrong history, exceeding the 5% target.
+  scope: >-
+    For this simulated task, the same planner succeeded in every test world once the true
+    state was available. That makes state estimation a priority for further testing.
+    The experiment leaves open how much of the missing information a better estimator
+    could recover from the existing traces. The decision bound covers a finite reference
+    pool under a specific noise model. The vehicle data address prediction from recorded
+    histories and cannot establish how a vehicle would respond to a new probe.
   figure_file: physical-probes.png
   figure_kind: Manuscript figure
-  figure_caption: Selected probe waveforms, design-world objective disagreement across 35 feasible
-    waveforms, and fresh-world test results, reproduced from manuscript Figure 2a–c.
+  figure_caption: >-
+    Left to right, the selected probe motions, the relationship between parameter information
+    and task completion across 35 probes, and performance in new worlds. Figure 2a–c.
   figure_teaser_file: physical-probes-teaser.png
   figure_teaser_alt: Actual task-selected and D-optimal diagnostic probe waveforms reproduced from the manuscript.
   home_finding: Estimated-state planning remains near 30% completion versus 100% with true state;
