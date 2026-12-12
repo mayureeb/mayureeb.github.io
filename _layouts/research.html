@@ -4,10 +4,13 @@ layout: default
 {% assign project = site.data.research | where: "slug", page.project | first %}
 <article class="research-page">
   <div class="wrap wrap--narrow">
+    {% unless page.project == 'physical-probes' %}
     <a class="back-link" href="{{ '/#research' | relative_url }}">← Research</a>
+    {% endunless %}
     <header class="research-page__header">
       <p class="research-area">{{ project.area }}</p>
       <h1>{{ project.title }}</h1>
+      {% if page.project == 'physical-probes' %}<p class="research-venue">Mayuree Binjolkar · Independent Researcher</p>{% endif %}
       <p class="research-venue">{{ project.venue }} <span class="status{% if project.status == 'Accepted' or project.status == 'Presented' %} status--accepted{% endif %}">{{ project.status }}</span></p>
       <p class="research-keywords">{% for tag in project.tags %}{{ tag }}{% unless forloop.last %} · {% endunless %}{% endfor %}</p>
       {% if project.openreview_url %}<p class="research-links"><a class="project-read" href="{{ project.openreview_url }}">Paper on OpenReview ↗</a></p>{% endif %}
@@ -119,6 +122,8 @@ layout: default
   form.hidden = false;
 })();
 </script>{% endif %}
+    {% unless page.project == 'physical-probes' %}
     <div class="research-page__end"><a class="back-link" href="{{ '/#research' | relative_url }}">← All research projects</a><a class="back-link" href="{{ '/publications/' | relative_url }}">Publications and manuscripts →</a></div>
+    {% endunless %}
   </div>
 </article>
