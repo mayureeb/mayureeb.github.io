@@ -271,3 +271,16 @@ img { max-width: 100%; display: block; }
 .figure-fullsize { display: block; margin-top: 7px; font-size: 11px; }
 
 .home-research-finding { font-size: 12px; line-height: 1.85; color: #48545e; margin-top: 12px; }
+
+.probe-contact { border-top: 1px solid var(--line); padding-top: 24px; }
+.probe-contact form { padding: clamp(16px, 4vw, 26px); border-radius: 12px; background: #f7f5fc; }
+.probe-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.probe-contact label { display: block; font-weight: 600; font-size: 14px; }
+.probe-contact input, .probe-contact textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid #928aa8; border-radius: 6px; color: var(--ink); background: white; font: 400 16px/1.5 var(--sans); resize: vertical; }
+.probe-contact :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.probe-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.probe-actions button { cursor: pointer; color: var(--link); background: white; border: 1px solid var(--link); border-radius: 7px; padding: 10px 16px; font: 600 14px/1.6 var(--sans); }
+.probe-actions button[type="submit"] { background: var(--link); color: white; }
+.probe-actions button:hover { box-shadow: 0 0 0 2px #d6cef7; }
+.probe-contact [role="status"]:not(:empty) { margin-top: 12px; }
+.probe-contact { overflow-wrap: anywhere; }
